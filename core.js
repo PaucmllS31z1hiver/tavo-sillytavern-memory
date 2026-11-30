@@ -1,33 +1,45 @@
 export const MODULE_NAME = 'tavo-sillytavern-memory';
 export const MEMORY_KEY = 'tavoMemory';
+export const BACKFILL_BATCH_SIZE = 200;
 
 export const DEFAULT_SETTINGS = Object.freeze({
     baseUrl: '',
     apiKey: '',
     model: '',
     messagesPerSummary: 30,
-    summariesPerDigest: 5,
+    summaryMaxCharacters: 240,
+    summaryPrompt: '请用简洁中文总结下面这段角色扮演聊天，供之后的对话保持连续性。保留重要人物关系与称呼、事件经过、承诺、物品、地点、目标、状态变化和未解决的问题。准确区分已发生的事实、角色的猜测和计划。删除重复内容、闲聊和无关描写，不要补充原文没有的信息。输出一段连贯的小总结，不要标题或解释。',
     enabled: true
 });
 
 export function createMemory() {
     return {
         summarizedMessageCount: 0,
-        largeSummary: '',
-        smallSummaries: [],
-        updatedAt: ''
+        summaries: [],
+        backfill: { active: false, targetCount: 0 }
     };
 }
 
 export function normalizeMemory(value) {
     const memory = value && typeof value === 'object' ? value : {};
+    const summaries = Array.isArray(memory.summaries)
+        ? memory.summaries.filter(item => item && typeof item.text === 'string').map(item => ({
+            start: Math.max(0, Number(item.start) || 0),
+            end: Math.max(0, Number(item.end) || 0),
+            text: item.text,
+            createdAt: typeof item.createdAt === 'string' ? item.createdAt : ''
+        }))
+        : [...(typeof memory.largeSummary === 'string' && memory.largeSummary ? [memory.largeSummary] : []),
+            ...(Array.isArray(memory.smallSummaries) ? memory.smallSummaries.filter(item => typeof item === 'string') : [])]
+            .map(text => ({ start: 0, end: Math.max(0, Number(memory.summarizedMessageCount) || 0), text, createdAt: '' }));
+    const backfill = memory.backfill && typeof memory.backfill === 'object' ? memory.backfill : {};
     return {
         summarizedMessageCount: Math.max(0, Number(memory.summarizedMessageCount) || 0),
-        largeSummary: typeof memory.largeSummary === 'string' ? memory.largeSummary : '',
-        smallSummaries: Array.isArray(memory.smallSummaries)
-            ? memory.smallSummaries.filter(item => typeof item === 'string' && item.trim())
-            : [],
-        updatedAt: typeof memory.updatedAt === 'string' ? memory.updatedAt : ''
+        summaries,
+        backfill: {
+            active: Boolean(backfill.active),
+            targetCount: Math.max(0, Number(backfill.targetCount) || 0)
+        }
     };
 }
 
@@ -39,58 +51,41 @@ export function transcriptFromMessages(messages) {
         .join('\n\n');
 }
 
-export function buildSmallSummaryPrompt(messages, previousMemory) {
-    const memory = normalizeMemory(previousMemory);
+export function buildSmallSummaryPrompt(messages, settings, previousSummaries = []) {
+    const maxCharacters = Math.max(50, Math.floor(Number(settings.summaryMaxCharacters) || DEFAULT_SETTINGS.summaryMaxCharacters));
+    const prior = previousSummaries.map(item => item.text).filter(Boolean).join('\n');
     return [
-        '请将下面的角色扮演聊天整理成供后续对话使用的记忆。只输出简洁、准确的中文总结。',
-        '优先保留人物关系与称呼、重要事件、承诺、物品、地点、当前目标、未解决的问题和状态变化。不要编造内容。',
-        memory.largeSummary ? `已有长期记忆：\n${memory.largeSummary}` : '',
-        memory.smallSummaries.length ? `近期小结：\n${memory.smallSummaries.join('\n')}` : '',
-        `需要总结的新聊天：\n${transcriptFromMessages(messages)}`
+        String(settings.summaryPrompt || DEFAULT_SETTINGS.summaryPrompt).trim(),
+        `长度要求：不超过 ${maxCharacters} 个汉字，尽量写成精炼的一段话。`,
+        prior ? `此前已保存的小总结（仅作背景，不要重复）：\n${prior}` : '',
+        `本批聊天原文：\n${transcriptFromMessages(messages)}`
     ].filter(Boolean).join('\n\n');
 }
 
-export function buildLargeSummaryPrompt(memory) {
-    const normalized = normalizeMemory(memory);
-    return [
-        '请把已有长期记忆和近期小结合并为一份更精炼、准确的长期记忆。只输出总结，不要解释。',
-        '保留仍然有效的人物关系、关键经历、重要承诺、持续目标、物品与未解决事项；合并重复信息，避免推测。',
-        normalized.largeSummary ? `已有长期记忆：\n${normalized.largeSummary}` : '',
-        `新增小结：\n${normalized.smallSummaries.join('\n')}`
-    ].filter(Boolean).join('\n\n');
-}
-
-export function getSummaryBatch(messages, memory, batchSize) {
+export function getSummaryBatch(messages, memory, batchSize, endLimit = messages.length, allowPartial = false) {
     const start = normalizeMemory(memory).summarizedMessageCount;
     const count = Math.max(1, Math.floor(Number(batchSize) || DEFAULT_SETTINGS.messagesPerSummary));
-    if (messages.length - start < count) return [];
-    return messages.slice(start, start + count);
+    const end = Math.min(messages.length, Math.max(start, Math.floor(Number(endLimit) || messages.length)));
+    if (end - start < count && !allowPartial) return [];
+    return messages.slice(start, Math.min(start + count, end));
 }
 
 export function formatMemoryPrompt(memory) {
-    const normalized = normalizeMemory(memory);
-    const sections = [];
-    if (normalized.largeSummary) sections.push(`长期记忆\n${normalized.largeSummary}`);
-    if (normalized.smallSummaries.length) sections.push(`近期记忆\n${normalized.smallSummaries.join('\n')}`);
-    return sections.length ? `<tavo_memory>\n${sections.join('\n\n')}\n</tavo_memory>` : '';
-}
-
-export function normalizeApiBaseUrl(value) {
-    return String(value || '').trim().replace(/\/+$/, '').replace(/\/(chat\/completions|models)$/i, '');
+    const summaries = normalizeMemory(memory).summaries;
+    if (!summaries.length) return '';
+    return `<tavo_memory>\n${summaries.map(item => `消息 ${item.start + 1}-${item.end}\n${item.text}`).join('\n\n')}\n</tavo_memory>`;
 }
 
 export function endpointUrl(baseUrl, resource) {
-    const base = normalizeApiBaseUrl(baseUrl);
+    const base = String(baseUrl || '').trim().replace(/\/+$/, '').replace(/\/(chat\/completions|models)$/i, '');
     if (!base) throw new Error('请先填写 API 地址');
-    if (/\/v\d+$/i.test(base)) return `${base}/${resource}`;
-    return `${base}/v1/${resource}`;
+    return /\/v\d+$/i.test(base) ? `${base}/${resource}` : `${base}/v1/${resource}`;
 }
 
 export function parseModelList(data) {
-    if (Array.isArray(data)) return data.map(item => typeof item === 'string' ? item : item?.id).filter(Boolean);
-    if (Array.isArray(data?.data)) return data.data.map(item => typeof item === 'string' ? item : item?.id).filter(Boolean);
-    if (Array.isArray(data?.models)) return data.models.map(item => typeof item === 'string' ? item : item?.id || item?.name).filter(Boolean);
-    throw new Error('模型列表响应格式无法识别');
+    const models = Array.isArray(data) ? data : data?.data || data?.models;
+    if (!Array.isArray(models)) throw new Error('模型列表响应格式无法识别');
+    return models.map(item => typeof item === 'string' ? item : item?.id || item?.name).filter(Boolean);
 }
 
 export function parseCompletion(data) {
@@ -103,19 +98,33 @@ export function parseCompletion(data) {
     throw new Error('模型返回内容为空或格式不受支持');
 }
 
-export function rollupSummaries(memory, summary, maxSmallSummaries) {
+export function appendSummary(memory, summary, messageCount, maxCharacters = DEFAULT_SETTINGS.summaryMaxCharacters) {
     const next = normalizeMemory(memory);
-    next.smallSummaries.push(String(summary).trim());
-    const threshold = Math.max(1, Math.floor(Number(maxSmallSummaries) || DEFAULT_SETTINGS.summariesPerDigest));
-    if (next.smallSummaries.length >= threshold) {
-        return { memory: next, shouldRollup: true };
-    }
-    return { memory: next, shouldRollup: false };
+    const count = Math.max(1, Math.floor(Number(messageCount) || 1));
+    const start = next.summarizedMessageCount;
+    next.summaries.push({
+        start,
+        end: start + count,
+        text: Array.from(String(summary).trim()).slice(0, Math.max(50, Math.floor(Number(maxCharacters) || DEFAULT_SETTINGS.summaryMaxCharacters))).join(''),
+        createdAt: new Date().toISOString()
+    });
+    next.summarizedMessageCount = start + count;
+    return next;
 }
 
-export function applyLargeSummary(memory, summary) {
-    const next = normalizeMemory(memory);
-    next.largeSummary = String(summary).trim();
-    next.smallSummaries = [];
-    return next;
+export function getBackfillProgress(memory) {
+    const normalized = normalizeMemory(memory);
+    const target = normalized.backfill.targetCount;
+    return {
+        active: normalized.backfill.active,
+        current: Math.min(normalized.summarizedMessageCount, target),
+        target,
+        remaining: Math.max(0, target - normalized.summarizedMessageCount),
+        totalBatches: Math.ceil(Math.max(0, target - normalized.summarizedMessageCount) / BACKFILL_BATCH_SIZE)
+    };
+}
+
+export function backfillChunkEnd(memory, chunkSize = BACKFILL_BATCH_SIZE) {
+    const normalized = normalizeMemory(memory);
+    return Math.min(normalized.backfill.targetCount, normalized.summarizedMessageCount + Math.max(1, Math.floor(Number(chunkSize) || BACKFILL_BATCH_SIZE)));
 }
