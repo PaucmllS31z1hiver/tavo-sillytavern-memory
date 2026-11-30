@@ -1,11 +1,15 @@
-<aside id="tavo_memory_panel" aria-label="Tavo Memory 记忆面板">
+<aside id="tavo_memory_panel" class="is-collapsed" aria-label="Tavo Memory 记忆面板">
+    <button class="tavo-memory-dock" type="button" data-dock-toggle title="打开记忆面板" aria-label="打开记忆面板">
+        <i class="fa-solid fa-brain"></i>
+        <span data-dock-count hidden>0</span>
+    </button>
     <header class="tavo-memory-topbar" data-drag-handle>
         <div class="tavo-memory-title">
             <span class="tavo-memory-mark"><i class="fa-solid fa-brain"></i></span>
             <span><strong>Tavo Memory</strong><small data-status>准备中</small></span>
         </div>
         <div class="tavo-memory-tools">
-            <button type="button" data-collapse title="折叠/展开" aria-label="折叠或展开"><i class="fa-solid fa-minus"></i></button>
+            <button type="button" data-collapse title="收起到侧边图标" aria-label="收起到侧边图标"><i class="fa-solid fa-chevron-right"></i></button>
             <button type="button" data-action="open-settings" title="总结设置" aria-label="总结设置"><i class="fa-solid fa-gear"></i></button>
         </div>
     </header>

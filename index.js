@@ -53,6 +53,8 @@ function refreshUI() {
     const progress = getBackfillProgress(memory);
     panel.querySelector('[data-summary-count]').textContent = String(memory.summaries.length);
     panel.querySelector('[data-summarized-count]').textContent = String(memory.summarizedMessageCount);
+    panel.querySelector('[data-dock-count]').textContent = memory.summaries.length > 9 ? '9+' : String(memory.summaries.length);
+    panel.querySelector('[data-dock-count]').hidden = memory.summaries.length === 0;
     panel.querySelector('[data-status]').textContent = summaryRunning ? '正在调用总结模型' : progress.active ? `补总结中 ${progress.current}/${progress.target}` : settings.enabled ? '自动总结已启用' : '自动总结已暂停';
     panel.querySelector('[data-backfill]').disabled = summaryRunning || progress.active || progress.remaining === 0;
     panel.querySelector('[data-pause-backfill]').hidden = !progress.active;
@@ -240,12 +242,9 @@ async function startBackfill() {
 
 function updateFloatingPosition() {
     if (!panel) return;
-    const rect = panel.getBoundingClientRect();
-    const width = rect.width || 360;
-    const left = Math.max(8, Math.min(window.innerWidth - width - 8, Number(settings.panelLeft) || window.innerWidth - width - 20));
-    const top = Math.max(8, Math.min(window.innerHeight - 100, Number(settings.panelTop) || 110));
-    panel.style.left = `${left}px`;
-    panel.style.top = `${top}px`;
+    panel.style.left = 'auto';
+    panel.style.right = panel.classList.contains('is-collapsed') ? '0' : '12px';
+    panel.style.top = panel.classList.contains('is-collapsed') ? '50%' : '90px';
 }
 
 async function editSummary(card) {
@@ -345,26 +344,14 @@ async function loadSettingsPanel() {
         }
     });
 
-    panel.querySelector('[data-drag-handle]').addEventListener('pointerdown', event => {
-        if (event.target.closest('button')) return;
-        const startX = event.clientX;
-        const startY = event.clientY;
-        const rect = panel.getBoundingClientRect();
-        const move = moveEvent => {
-            settings.panelLeft = rect.left + moveEvent.clientX - startX;
-            settings.panelTop = rect.top + moveEvent.clientY - startY;
-            updateFloatingPosition();
-        };
-        const stop = () => {
-            window.removeEventListener('pointermove', move);
-            window.removeEventListener('pointerup', stop);
-            context.saveSettingsDebounced?.();
-        };
-        window.addEventListener('pointermove', move);
-        window.addEventListener('pointerup', stop, { once: true });
-    });
-
-    panel.querySelector('[data-collapse]').addEventListener('click', () => panel.classList.toggle('is-collapsed'));
+    const togglePanel = () => {
+        panel.classList.toggle('is-collapsed');
+        panel.querySelector('[data-dock-toggle]').title = panel.classList.contains('is-collapsed') ? '打开记忆面板' : '收起记忆面板';
+        panel.querySelector('[data-dock-toggle]').setAttribute('aria-label', panel.querySelector('[data-dock-toggle]').title);
+        updateFloatingPosition();
+    };
+    panel.querySelector('[data-collapse]').addEventListener('click', togglePanel);
+    panel.querySelector('[data-dock-toggle]').addEventListener('click', togglePanel);
     refreshUI();
 }
 
@@ -390,7 +377,6 @@ async function initialize() {
             if (getCurrentMemory().backfill.active) void runBackfill();
         });
     }
-    window.addEventListener('resize', updateFloatingPosition);
 }
 
 void initialize();
