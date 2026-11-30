@@ -1,0 +1,136 @@
+#tavo_memory_settings {
+    margin: 0.5rem 0;
+}
+
+#tavo_memory_settings .inline-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.tavo-memory-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.tavo-memory-heading > span:last-child {
+    display: grid;
+    gap: 0.1rem;
+}
+
+.tavo-memory-heading small,
+.tavo-memory-stats span,
+.tavo-memory-feedback {
+    color: var(--SmartThemeEmColor, currentColor);
+    font-size: 0.85em;
+}
+
+.tavo-memory-mark {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border: 1px solid color-mix(in srgb, var(--SmartThemeQuoteColor, #4b9875) 45%, transparent);
+    border-radius: 7px;
+    color: var(--SmartThemeQuoteColor, #4b9875);
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #4b9875) 12%, transparent);
+}
+
+.tavo-memory-section {
+    display: grid;
+    gap: 0.7rem;
+    margin-top: 0.85rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--SmartThemeBorderColor, rgba(127, 127, 127, 0.3));
+}
+
+.tavo-memory-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-weight: 600;
+}
+
+.tavo-memory-section-title i {
+    width: 1rem;
+    color: var(--SmartThemeQuoteColor, #4b9875);
+    text-align: center;
+}
+
+.tavo-memory-grid,
+.tavo-memory-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.tavo-memory-grid label,
+.tavo-memory-section > label,
+.tavo-memory-model-row > label {
+    display: grid;
+    gap: 0.3rem;
+    min-width: 0;
+}
+
+.tavo-memory-grid input,
+.tavo-memory-section input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.tavo-memory-toggle,
+.tavo-memory-actions,
+.tavo-memory-model-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.tavo-memory-toggle input {
+    accent-color: var(--SmartThemeQuoteColor, #4b9875);
+}
+
+.tavo-memory-stats > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.55rem 0.65rem;
+    border-left: 2px solid var(--SmartThemeQuoteColor, #4b9875);
+    background: color-mix(in srgb, var(--SmartThemeQuoteColor, #4b9875) 8%, transparent);
+}
+
+.tavo-memory-stats strong {
+    font-variant-numeric: tabular-nums;
+}
+
+.tavo-memory-model-row > label {
+    flex: 1 1 auto;
+}
+
+.tavo-memory-model-row > button {
+    flex: 0 0 2.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-top: 1.25rem;
+}
+
+.tavo-memory-actions {
+    flex-wrap: wrap;
+}
+
+.tavo-memory-feedback[data-kind="error"] {
+    color: var(--SmartThemeQuoteColor, #b94343);
+}
+
+.tavo-memory-feedback[data-kind="success"] {
+    color: var(--SmartThemeQuoteColor, #438b63);
+}
+
+@media (max-width: 520px) {
+    .tavo-memory-grid,
+    .tavo-memory-stats {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

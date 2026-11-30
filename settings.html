@@ -1,0 +1,51 @@
+<section id="tavo_memory_settings" class="inline-drawer">
+    <div class="inline-drawer-toggle inline-drawer-header">
+        <span class="tavo-memory-heading">
+            <span class="tavo-memory-mark" aria-hidden="true"><i class="fa-solid fa-brain"></i></span>
+            <span><b>Tavo Memory</b><small data-memory-status>等待聊天</small></span>
+        </span>
+        <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+    </div>
+    <div class="inline-drawer-content">
+        <section class="tavo-memory-section">
+            <div class="tavo-memory-section-title"><i class="fa-solid fa-wand-magic-sparkles"></i><span>自动总结</span></div>
+            <label class="tavo-memory-toggle">
+                <input type="checkbox" data-setting="enabled">
+                <span>启用自动总结和记忆注入</span>
+            </label>
+            <div class="tavo-memory-grid">
+                <label>每几条消息生成小总结
+                    <input class="text_pole" type="number" min="2" max="500" step="1" data-setting="messagesPerSummary">
+                </label>
+                <label>几条小总结归纳为大总结
+                    <input class="text_pole" type="number" min="2" max="30" step="1" data-setting="summariesPerDigest">
+                </label>
+            </div>
+            <div class="tavo-memory-stats">
+                <div><span>已总结消息</span><strong data-memory-count>0</strong></div>
+                <div><span>待归纳小结</span><strong data-memory-pending>0</strong></div>
+            </div>
+        </section>
+
+        <section class="tavo-memory-section">
+            <div class="tavo-memory-section-title"><i class="fa-solid fa-plug"></i><span>总结模型</span></div>
+            <label>OpenAI 兼容 API 地址
+                <input class="text_pole" type="url" placeholder="https://api.example.com/v1" spellcheck="false" data-setting="baseUrl">
+            </label>
+            <label>API Key
+                <input class="text_pole" type="password" autocomplete="off" data-setting="apiKey">
+            </label>
+            <div class="tavo-memory-model-row">
+                <label>模型名称
+                    <input class="text_pole" type="text" list="tavo_memory_model_options" placeholder="填写模型 ID" spellcheck="false" data-setting="model">
+                    <datalist id="tavo_memory_model_options"></datalist>
+                </label>
+                <button class="menu_button" type="button" data-action="models" title="获取模型列表" aria-label="获取模型列表"><i class="fa-solid fa-rotate"></i></button>
+            </div>
+            <div class="tavo-memory-actions">
+                <button class="menu_button" type="button" data-action="test"><i class="fa-solid fa-plug-circle-check"></i><span>测试连接</span></button>
+                <span class="tavo-memory-feedback" aria-live="polite" data-feedback></span>
+            </div>
+        </section>
+    </div>
+</section>

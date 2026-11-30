@@ -1,0 +1,9 @@
+{
+  "display_name": "Tavo Memory",
+  "loading_order": 20,
+  "js": "index.js",
+  "css": "style.css",
+  "author": "Tavo Memory",
+  "version": "0.1.0",
+  "minimum_client_version": "1.15.0"
+}

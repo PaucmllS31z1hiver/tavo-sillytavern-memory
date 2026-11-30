@@ -1,0 +1,8 @@
+{
+  "name": "tavo-sillytavern-memory",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
